@@ -11,9 +11,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-src 'self' about: blob:; object-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'">
 <title>Somass · Brand OS</title>
 <link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon.svg"><link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./app.css?v=remember1">
 <script defer src="./vault.js"></script>
-<script defer src="./app.js"></script>
+<script defer src="./app.js?v=remember1"></script>
 </head>
 <body>
 <div id="gate">
@@ -60,6 +60,7 @@
 <form id="login" autocomplete="off">
 <label for="code">Giriş kodu</label>
 <div class="field"><input id="code" type="password" placeholder="Kodu yapıştır" spellcheck="false" autocapitalize="none" autocomplete="off" maxlength="64" aria-describedby="message" required><button type="button" id="reveal" aria-label="Kodu göster" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div>
+<label class="remember" for="remember"><input type="checkbox" id="remember" autocomplete="off"><span>Beni hatırla</span><small>Bu cihazda 30 gün</small></label>
 <button class="primary" id="submit" type="submit"><span>Paneli aç</span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
 <button class="file" type="button" id="choose"><svg width="17" height="19" viewBox="0 0 20 22"><path d="M4 1h8l5 5v15H4zM12 1v6h5M7 13h7M7 16h5"/></svg>Giriş dosyasını seç</button><input type="file" id="file" hidden accept=".txt,text/plain">
 </form>
@@ -68,6 +69,15 @@
 </section></main>
 <footer><span>SOMASS</span><button id="install">Ana ekrana ekle <b>＋</b></button></footer>
 </div>
-<dialog id="help"><button id="close" aria-label="Kapat">×</button><h2>Ana ekrana ekle</h2><p><strong>iPhone</strong><br>Bağlantıyı Safari’de aç. Paylaş menüsünden “Ana Ekrana Ekle”yi seç.</p><p><strong>Android</strong><br>Chrome menüsünde “Ana ekrana ekle”yi veya “Uygulamayı yükle”yi seç.</p><p>Kısayol panelin giriş ekranını açar. Giriş kodunu güvenli bir yerde sakla.</p></dialog>
-<div id="desk" hidden><nav><strong id="identity"></strong><span id="feedback" role="status"></span><button id="exit"><svg width="16" height="16" viewBox="0 0 20 22"><rect x="3" y="9" width="14" height="11" rx="2"/><path d="M6 9V6a4 4 0 1 1 8 0v3M10 13v3"/></svg>Kilitle</button></nav></div>
+<dialog id="help"><button id="close" aria-label="Kapat">×</button><h2>Ana ekrana ekle</h2><p><strong>iPhone</strong><br>Bağlantıyı Safari’de aç. Paylaş menüsünden “Ana Ekrana Ekle”yi seç.</p><p><strong>Android</strong><br>Chrome menüsünde “Ana ekrana ekle”yi veya “Uygulamayı yükle”yi seç.</p><p>Ana ekrandaki Somass simgesini aç. “Beni hatırla”yı seçip bir kez giriş yap. Bu seçeneği yalnızca kendi cihazında kullan.</p></dialog>
+<dialog id="accountSettings" aria-labelledby="deviceTitle">
+ <button id="closeSettings" aria-label="Kapat">×</button>
+ <h2 id="deviceTitle">Bu cihaz</h2>
+ <p id="currentUser"></p>
+ <p id="accessState" role="status"></p>
+ <p>Bu seçeneği yalnızca kişisel cihazında kullan. Telefonunu açabilen biri paneline de erişebilir.</p>
+ <button class="primary" id="changeRemember" type="button"></button>
+ <p class="detail">“Kilitle”yi seçtiğinde bu tarayıcıdaki otomatik giriş kapanır. Kayıtlı notların korunur.</p>
+</dialog>
+<div id="desk" hidden><nav><button id="account" aria-haspopup="dialog" aria-controls="accountSettings" aria-label="Yönetici ve cihaz ayarları"><strong id="identity"></strong><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button><span id="feedback" role="status"></span><button id="exit" title="Paneli kilitle ve bu tarayıcıdaki otomatik girişi kapat"><svg width="16" height="16" viewBox="0 0 20 22"><rect x="3" y="9" width="14" height="11" rx="2"/><path d="M6 9V6a4 4 0 1 1 8 0v3M10 13v3"/></svg>Kilitle</button></nav></div>
 </body></html>
