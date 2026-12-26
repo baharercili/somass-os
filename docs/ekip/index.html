@@ -1,0 +1,178 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pgCYcrbuQBhM434VyqIsE/6JoOtXxJgLend55OPIgDI='; style-src 'sha256-uJKKItN2gEfd3tP8cKumvGi2G5DlViqpqvjjQiuvn9I='; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Somass · Ekip girişi</title>
+<style>:root{color-scheme:light dark;--paper:#edeae1;--sheet:#f7f5ef;--ink:#131c24;--muted:#505d64;--line:#cec7b9;--accent:#963b23;--blue:#204f70}
+@media(prefers-color-scheme:dark){:root{--paper:#12171b;--sheet:#1a2026;--ink:#e8e4d9;--muted:#b3bdc4;--line:#414b53;--accent:#e08a62;--blue:#8dbbdb}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.58 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:clamp(16px,4vw,42px)}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:0 0 18px;border-bottom:1px solid var(--line);font:600 16px system-ui;letter-spacing:.03em}header span,.tag{font:500 12px ui-monospace,monospace;letter-spacing:.12em;color:var(--accent)}
+#account{max-width:500px;margin:clamp(2rem,9vh,6rem) auto 0;padding:clamp(18px,4vw,34px);background:var(--sheet);border:1px solid var(--line);border-radius:6px}
+h1,h2{font:500 clamp(28px,5vw,38px)/1.16 Georgia,serif;letter-spacing:-.02em;margin:.65rem 0 1.3rem}p{margin:.7rem 0 1rem}
+button,select,textarea{background:var(--sheet);border:1px solid var(--line);padding:.65rem .95rem;border-radius:4px;cursor:pointer;font:inherit;color:var(--ink);min-height:46px;max-width:100%}
+.primary{background:var(--ink);color:var(--sheet);border-color:var(--ink)}button:disabled{opacity:.55}
+#new button{width:100%;margin:.5rem 0}textarea{display:block;font:12px/1.45 ui-monospace,monospace;width:100%;overflow-wrap:anywhere;cursor:text;margin:.45rem 0 .8rem}
+#fp{display:block;font:600 18px/1.4 ui-monospace,monospace;color:var(--blue);margin-bottom:.75rem}
+small,#status,#date{display:block;color:var(--muted);font-size:.88rem;line-height:1.5;margin:.9rem 0}
+#status{color:var(--blue);font-weight:500}#status:empty{display:none}summary{cursor:pointer;margin-top:1.4rem;font-weight:550}
+#pick{flex:1;min-width:9rem}#page{margin-top:1.6rem}#page h3{margin:1.55rem 0 .7rem}
+@media print{#account,.row,header{display:none!important}}
+.sv-paper{line-height:1.55;overflow-wrap:anywhere}
+.sv-paper .sv-table{overflow:auto;max-height:26rem;margin:.85rem 0 1.5rem;border-block:1px solid var(--line,var(--rule));background:var(--sheet)}
+.sv-paper .sv-table table{width:100%;font:400 .84rem/1.45 system-ui,sans-serif;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sv-paper .sv-table td,.sv-paper .sv-table th{vertical-align:top;min-width:5rem;max-width:24rem;border-bottom:1px solid var(--line,var(--rule));text-align:left;padding:.5rem .65rem;white-space:normal;overflow-wrap:normal}
+.sv-paper .sv-table th{position:sticky;top:0;background:var(--paper)}
+#team-box .sv-paper :is(h2,h3){margin:1.2rem 0 .6rem}
+#team-box .sv-paper p{margin:.5rem 0}
+</style></head>
+<body><main>
+<header><strong>SOMASS &nbsp; / &nbsp; Brand OS</strong><span>EKİP</span></header>
+<section id="account">
+<div class="tag">SALT OKUNUR</div><h1>Ekip girişi</h1>
+<div id="new" hidden><p>Yöneticinin seninle paylaştığı sayfaları bu cihazda açabilirsin.</p><p>Önce kullanacağın tarayıcıda bir istek oluştur. İstek tek başına erişim sağlamaz.</p><button class="primary" id="start">Cihaz isteği oluştur</button></div>
+<div id="paired" hidden>
+<small>Cihaz parmak izi</small><b id="fp"></b>
+<div class="row"><button class="primary" id="reload">Panoyu aç</button><button id="copy">İsteği kopyala</button></div>
+<details><summary>Cihaz isteğini göster</summary><textarea readonly rows="4" id="request" aria-label="Cihaz isteği" spellcheck="false"></textarea><small>Yöneticinle bu isteği paylaş. Eşleştirmeden önce yukarıdaki parmak izini birlikte doğrulayın.</small></details>
+</div>
+<p id="status" role="status">Cihaz kontrol ediliyor…</p>
+<small>Bu tarayıcıya özel kayıt kullanılır. Gizli sekme açarsan veya site verilerini silersen yeni bir istek gerekir. Ortak cihaz kullanma.</small>
+</section>
+<section id="read" hidden><p id="date"></p><div class="row"><select id="pick" aria-label="Paylaşılan sayfalar"></select><button id="close">Kapat</button></div>
+<article id="page" class="sv-paper"></article><small>Yöneticinin paylaştığı tarihli görünüm. Yeni veriler için güncel paylaşım gerekir.</small></section>
+<noscript>Bu ekran için JavaScript gerekli.</noscript>
+</main><script>// Read-only device format. The private dashboard and the reader use identical limits.
+const smDevice=(()=>{
+ const enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
+ const ctx='somass/reader/v1/', host='https://baharercili.github.io/somass-os/ekip/';
+ const bytes=a=>new Uint8Array(a);
+ const b64=v=>{const a=bytes(v);let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+ const from=s=>{if(typeof s!=='string'||s.length>3300000)throw Error('Biçim hatalı.');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+ async function hash(b){return Array.from(bytes(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}
+ const deviceId=async spki=>hash(enc.encode(ctx+b64(spki)));
+ const file=id=>{if(!/^[a-f0-9]{64}$/.test(id))throw Error('Cihaz tanınmadı.');return 'd-'+id+'.json'};
+ const label=id=>enc.encode(ctx+id);
+ const check=p=>{if(!p||p.v!==1||!Array.isArray(p.pages)||p.pages.length>60||!/^\d{4}-\d\d-\d\d$/.test(p.date)||!Number.isSafeInteger(p.at)||!['view','off'].includes(p.mode)||((p.mode==='off')!==(p.pages.length===0)))throw Error('Belge doğrulanamadı.');return p};
+ async function compress(b){return new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()}
+ async function pack(key,id,p){
+   const cipher=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+   const iv=crypto.getRandomValues(new Uint8Array(12)),aad=label(id);
+   const src=enc.encode(JSON.stringify(check(p)));
+   if(src.length>12000000)throw Error('Seçim çok büyük. Daha az sayfa seç.');
+   const z=await compress(src);
+   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad,tagLength:128},cipher,z);
+   const wrap=await crypto.subtle.wrapKey('raw',cipher,key,{name:'RSA-OAEP',label:aad});
+   const out=JSON.stringify({v:1,k:b64(wrap),i:b64(iv),c:b64(data)});
+   if(out.length>920000)throw Error('Paket düzenleyici için çok büyük. Daha az sayfa seç.');
+   return out
+ }
+ async function target(code){
+  const s=String(code).replace(/\s/g,'');if(!/^SM1\.[A-Za-z0-9+/]{550,594}={0,2}$/.test(s))throw Error('Ekip sayfasından aldığın SM1 ile başlayan cihaz isteğini yapıştır.');
+  const spki=from(s.slice(4));
+  const key=await crypto.subtle.importKey('spki',spki,{name:'RSA-OAEP',hash:'SHA-256'},true,['wrapKey']);
+  if(key.algorithm.modulusLength!==3072||b64(key.algorithm.publicExponent)!=='AQAB'||b64(await crypto.subtle.exportKey('spki',key))!==s.slice(4))throw Error('Cihaz isteği geçersiz.');
+  return {key,id:await deviceId(spki),code:s}
+ }
+ async function unpack(privateKey,id,raw){
+  if(raw.length>920100)throw Error();
+  const b=JSON.parse(raw);
+  if(b.v!==1||from(b.i).length!==12||from(b.k).length!==384||typeof b.c!=='string')throw Error();
+  const aad=label(id);
+  const aes=await crypto.subtle.unwrapKey('raw',from(b.k),privateKey,{name:'RSA-OAEP',label:aad},{name:'AES-GCM',length:256},false,['decrypt']);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:from(b.i),additionalData:aad,tagLength:128},aes,from(b.c));
+  const stream=new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  let n=0,str='';
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  for(;;){const r=await stream.read();if(r.done)break;n+=r.value.length;if(n>12000000){await stream.cancel();throw Error()}str+=decoder.decode(r.value,{stream:true})}
+  return check(JSON.parse(str+decoder.decode()))
+ }
+ async function read(id){
+   const r=await fetch(host+file(id)+'?t='+Date.now(),{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+   if(r.status===404)return null;
+   if(!r.ok||Number(r.headers.get('content-length'))>920100)throw Error('Yayın doğrulanamadı.');
+   const body=(await r.text()).trim();
+   if(body.length>920000||JSON.parse(body).v!==1)throw Error('Yayındaki paket tanınmadı.');
+   return {hash:await hash(enc.encode(body)),body}
+ }
+ function draw(container,page){
+   const el=(tag,t)=>{const x=document.createElement(tag);if(typeof t==='string')x.textContent=t;return x};
+   const box=document.createDocumentFragment();box.append(el('h2',page.title));
+   for(const [kind,v] of page.items){
+    if(kind==='t'){
+     const wrap=el('div');wrap.className='sv-table';const table=el('table');wrap.tabIndex=0;
+     for(const [i,row] of v.entries()){
+      let tr=el('tr');for(const col of row)tr.append(el(i===0?'th':'td',col));table.append(tr)
+     }
+     wrap.append(table);box.append(wrap)
+    }else if(typeof v==='string'){
+     let p=el(kind==='h'?'h3':kind==='s'?'small':'p',v);box.append(p)
+    }
+   }
+   container.replaceChildren(box)
+ }
+ return {host,hash,enc,b64,file,deviceId,pack,target,unpack,read,draw}
+})();
+(async function(){
+'use strict';
+const Q=k=>document.getElementById(k),s=smDevice,dbName='somass-guest-device-v1';
+let local=null,last='',epoch=0,inFlight=false,watch=null;
+function msg(t){Q('status').textContent=t}
+function hide(){last='';Q('page').replaceChildren();Q('pick').replaceChildren();Q('read').hidden=true;Q('account').hidden=false}
+function showDevice(){
+ Q('new').hidden=true;Q('paired').hidden=false;Q('fp').textContent=local.id.slice(0,16).toUpperCase().match(/.{4}/g).join(' ');
+ Q('request').value=local.code
+}
+async function openDatabase(){
+ const req=indexedDB.open(dbName,1);
+ return new Promise((ok,no)=>{req.onerror=req.onblocked=()=>no(Error());req.onupgradeneeded=()=>req.result.createObjectStore('devices');req.onsuccess=()=>ok(req.result)})
+}
+const access=async(mode,fn)=>{
+ const db=await openDatabase();
+ try{return await new Promise((yes,no)=>{const tx=db.transaction('devices',mode),r=fn(tx.objectStore('devices'));tx.oncomplete=()=>yes(r.result);tx.onabort=tx.onerror=()=>no(Error())})}finally{db.close()}
+};
+const load=()=>access('readonly',o=>o.get('this'));
+async function make(){
+ Q('start').disabled=true;msg('Cihaz hazırlanıyor…');
+ try{
+  const kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:3072,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['unwrapKey','wrapKey']);
+  const spki=await crypto.subtle.exportKey('spki',kp.publicKey);
+  if(kp.privateKey.extractable)throw Error();
+  const entry={code:'SM1.'+s.b64(spki),id:await s.deviceId(spki),key:kp.privateKey};
+  if(!await load())await access('readwrite',o=>o.add(entry,'this'));
+  local=await load();if(!local||local.key.extractable)throw Error();
+  showDevice();msg('Cihaz isteğini yöneticiyle özel olarak paylaş. Onaydan sonra “Panoyu aç” düğmesini kullan.');
+ }catch{msg('Bu tarayıcı cihaz kaydını saklayamadı. Güncel bir tarayıcıda normal pencereyle tekrar dene.')}
+ finally{Q('start').disabled=false}
+}
+function lock(note='Görünüm kapatıldı.'){epoch++;clearInterval(watch);hide();msg(note)}
+async function show(){
+ if(inFlight||!local)return;
+ inFlight=true;const token=epoch;
+ if(!last)msg('Yayın kontrol ediliyor…');
+ try{
+  const data=await s.read(local.id);
+  if(token!==epoch)return;
+  if(!data){lock('Bu cihaz için henüz yayın yok. İsteği yöneticiye ilettiysen yayın onayını bekle.');return}
+  if(data.hash===last)return;
+  const doc=await s.unpack(local.key,local.id,data.body);
+  if(token!==epoch)return;
+  if(doc.mode==='off'){lock('Bu cihazın güncel yayını kaldırıldı.');return}
+  const pick=Q('pick');
+  const paint=()=>{s.draw(Q('page'),doc.pages[Number(pick.value)]);window.scrollTo(0,0)};
+  pick.replaceChildren(...doc.pages.map((p,i)=>new Option(p.title,String(i))));
+  pick.onchange=paint;pick.value='0';
+  Q('date').textContent=doc.date.split('-').reverse().join('.')+'  ·  '+doc.pages.length+' sayfa  ·  Salt okunur';
+  paint();Q('account').hidden=true;Q('read').hidden=false;msg('');last=data.hash;
+  clearInterval(watch);watch=setInterval(show,60000);
+ }catch{if(token===epoch)lock('Yayın açılamadı. Bağlantını kontrol edip isteği oluşturduğun tarayıcıda tekrar dene.')}
+ finally{inFlight=false}
+}
+Q('copy').onclick=async()=>{try{await navigator.clipboard.writeText(local.code);msg('Cihaz isteği kopyalandı. Yöneticinle özel olarak paylaş.')}catch{Q('request').focus();Q('request').select();msg('Seçili isteği kopyala.')}};
+Q('start').onclick=make;Q('reload').onclick=show;Q('close').onclick=()=>lock();
+window.addEventListener('pagehide',()=>lock());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(inFlight||last))lock('Görünüm gizlendi. Devam etmek için panoyu yeniden aç.')});
+try{
+ if(!window.isSecureContext||window.top!==window||!crypto.subtle||!window.DecompressionStream)throw Error();
+ local=await load();if(local){if(local.key.extractable||local.key.type!=='private'||(await s.target(local.code)).id!==local.id)throw Error();showDevice();msg('Bu tarayıcı eşleştirme için hazır.')}else{Q('new').hidden=false;msg('')}
+}catch{msg('Bu tarayıcıda güvenli cihaz kaydı açılamadı. Adresi güncel Safari veya Chrome’da doğrudan aç.')}
+})();
+</script></body></html>
