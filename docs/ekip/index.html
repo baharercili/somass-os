@@ -1,5 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pgCYcrbuQBhM434VyqIsE/6JoOtXxJgLend55OPIgDI='; style-src 'sha256-uJKKItN2gEfd3tP8cKumvGi2G5DlViqpqvjjQiuvn9I='; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eRATghmyBqSq6BPk4w50s969oLgESNjOYfVeJUeQn8E='; style-src 'sha256-llDVs0J93RFvofxbwsYzC8jXLIIwNvfOtDOcH64SN7o='; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Somass · Ekip girişi</title>
 <style>:root{color-scheme:light dark;--paper:#edeae1;--sheet:#f7f5ef;--ink:#131c24;--muted:#505d64;--line:#cec7b9;--accent:#963b23;--blue:#204f70}
@@ -23,22 +23,44 @@ small,#status,#date{display:block;color:var(--muted);font-size:.88rem;line-heigh
 .sv-paper .sv-table th{position:sticky;top:0;background:var(--paper)}
 #team-box .sv-paper :is(h2,h3){margin:1.2rem 0 .6rem}
 #team-box .sv-paper p{margin:.5rem 0}
+
+[hidden]{display:none!important}
+#login label{display:block;font-size:.95rem}
+#pass{display:block;width:100%;border:1px solid var(--line);font-size:17px;border-radius:4px;color:var(--ink);background:var(--paper);padding:.8rem;margin:.45rem 0 .85rem}
+#remember{width:18px;height:18px;vertical-align:middle;accent-color:var(--ink);margin:0 .45rem 0 0}
+#submit{margin:1rem 0 .35rem;width:100%}
+#slot{color:var(--accent);font-weight:600}
+#read .row{position:sticky;top:0;z-index:4;padding:.45rem 0;background:var(--paper);display:flex;gap:.6rem;flex-wrap:nowrap}
+#pick{min-width:0;flex:1 1 0;width:0;font-size:16px;text-overflow:ellipsis}
+#close{flex:none}
+#read{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
+#page table{min-width:100%}
+#page p{white-space:pre-line}
+@media(max-width:500px){#read .row button{padding:.55rem .65rem}#read h2{font-size:1.72rem}#read .sv-table{-webkit-overflow-scrolling:touch}#read td{font-size:.9rem}#account{margin:2.5rem auto 0}}
+@media print{#account,#read .row,header{display:none!important}}
 </style></head>
 <body><main>
 <header><strong>SOMASS &nbsp; / &nbsp; Brand OS</strong><span>EKİP</span></header>
 <section id="account">
 <div class="tag">SALT OKUNUR</div><h1>Ekip girişi</h1>
-<div id="new" hidden><p>Yöneticinin seninle paylaştığı sayfaları bu cihazda açabilirsin.</p><p>Önce kullanacağın tarayıcıda bir istek oluştur. İstek tek başına erişim sağlamaz.</p><button class="primary" id="start">Cihaz isteği oluştur</button></div>
+<form id="login" hidden autocomplete="off">
+<p><span id="slot"></span> · Kişisel bağlantı</p>
+<label for="pass">Şifre</label>
+<input id="pass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+<label><input type="checkbox" id="remember">Bu cihazda 30 gün hatırla</label>
+<button class="primary" type="submit" id="submit">Panoyu aç</button>
+<small>Ortak cihazlarda bu seçeneği kapalı tutun. Kapat düğmesi hatırlanan oturumu da siler.</small></form>
+<div id="new" hidden><p>Şifreyle giriş için sana gönderilen kişisel bağlantıyı aç. Cihaz onayıyla erişim için aşağıdaki seçeneği kullan.</p><p>Önce kullanacağın tarayıcıda bir istek oluştur. İstek tek başına erişim sağlamaz.</p><button class="primary" id="start">Cihaz isteği oluştur</button></div>
 <div id="paired" hidden>
 <small>Cihaz parmak izi</small><b id="fp"></b>
 <div class="row"><button class="primary" id="reload">Panoyu aç</button><button id="copy">İsteği kopyala</button></div>
 <details><summary>Cihaz isteğini göster</summary><textarea readonly rows="4" id="request" aria-label="Cihaz isteği" spellcheck="false"></textarea><small>Yöneticinle bu isteği paylaş. Eşleştirmeden önce yukarıdaki parmak izini birlikte doğrulayın.</small></details>
 </div>
 <p id="status" role="status">Cihaz kontrol ediliyor…</p>
-<small>Bu tarayıcıya özel kayıt kullanılır. Gizli sekme açarsan veya site verilerini silersen yeni bir istek gerekir. Ortak cihaz kullanma.</small>
+<small id="tip">Bu tarayıcıya özel kayıt kullanılır. Gizli sekme açarsan veya site verilerini silersen yeni bir istek gerekir. Ortak cihaz kullanma.</small>
 </section>
 <section id="read" hidden><p id="date"></p><div class="row"><select id="pick" aria-label="Paylaşılan sayfalar"></select><button id="close">Kapat</button></div>
-<article id="page" class="sv-paper"></article><small>Yöneticinin paylaştığı tarihli görünüm. Yeni veriler için güncel paylaşım gerekir.</small></section>
+<article id="page" class="sv-paper"></article><small id="footnote" role="status">Yeni yayınlar bu bağlantıda açılır.</small></section>
 <noscript>Bu ekran için JavaScript gerekli.</noscript>
 </main><script>// Read-only device format. The private dashboard and the reader use identical limits.
 const smDevice=(()=>{
@@ -129,6 +151,105 @@ const access=async(mode,fn)=>{
  const db=await openDatabase();
  try{return await new Promise((yes,no)=>{const tx=db.transaction('devices',mode),r=fn(tx.objectStore('devices'));tx.oncomplete=()=>yes(r.result);tx.onabort=tx.onerror=()=>no(Error())})}finally{db.close()}
 };
+const RO='somass/ro/v2/',toBytes=x=>new TextEncoder().encode(x);
+const unpack64=b=>Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const web64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function parseLink(hash){
+ const m=hash.match(/^#(0[1-8])-([A-Za-z0-9_-]{108})$/);
+ if(!m)throw Error('link');
+ const b=unpack64(m[2]);if(b.length!==81||b[16]!==4)throw Error('link');
+ return {n:m[1],salt:b.slice(0,16),x:web64(b.slice(17,49)),y:web64(b.slice(49))};
+}
+async function readerKey(slot,pwd){
+ const alg={name:'ECDH',namedCurve:'P-256'};
+ const kr=await crypto.subtle.importKey('raw',toBytes(pwd),'PBKDF2',false,['deriveBits']);
+ const d=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:slot.salt,iterations:600000,hash:'SHA-256'},kr,256));
+ try{return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:slot.x,y:slot.y,d:web64(d),ext:false,key_ops:['deriveBits']},alg,false,['deriveBits'])}
+ finally{d.fill(0)}
+}
+async function openShared(packet,key,n){
+ const o=JSON.parse(packet);
+ if(o.v!==2||o.r?.length!==8||o.c.length>3100000||unpack64(o.e).length!==65||unpack64(o.s).length!==32||key.extractable)throw Error('version');
+ const info=toBytes(RO+n),salt=unpack64(o.s);
+ const ep=await crypto.subtle.importKey('raw',unpack64(o.e),{name:'ECDH',namedCurve:'P-256'},false,[]);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:ep},key,256));
+ const hk=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);bits.fill(0);
+ const wrap=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info},hk,{name:'AES-GCM',length:256},false,['unwrapKey']);
+ const r=o.r[Number(n)-1];
+ const aes=await crypto.subtle.unwrapKey('raw',unpack64(r.c),wrap,{name:'AES-GCM',iv:unpack64(r.i),additionalData:info},'AES-GCM',false,['decrypt']);
+ const packed=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack64(o.i),additionalData:new Uint8Array([...toBytes(RO),...salt])},aes,unpack64(o.c));
+ const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),decode=new TextDecoder('utf-8',{fatal:true});
+ let length=0,raw='';
+ for(;;){const b=await stream.read();if(b.done)break;length+=b.value.length;if(length>12000000){await stream.cancel();throw Error()}raw+=decode.decode(b.value,{stream:true})}
+ const doc=JSON.parse(raw+decode.decode());
+ if(doc.mode!=='view'||doc.v!==1||!Array.isArray(doc.pages)||doc.pages.length!==52||!/^\d{4}-\d\d-\d\d$/.test(doc.date)||!doc.pages.every(p=>typeof p.title==='string'&&Array.isArray(p.items)&&p.items.length))throw Error('payload');
+ return doc;
+}
+window.addEventListener('hashchange',()=>location.reload());
+if(location.hash){
+ Q('tip').hidden=true;
+ let slot;
+ try{slot=parseLink(location.hash);if(!isSecureContext||!crypto.subtle||!window.DecompressionStream||top!==self)throw Error()}
+ catch{msg('Kişisel bağlantının tamamını güncel Safari veya Chrome’da açın.');return}
+ Q('login').hidden=false;
+ Q('slot').textContent='Ekip '+slot.n;
+ const cacheId='reader:'+await s.hash(slot.salt),forget=()=>access('readwrite',o=>o.delete(cacheId)).catch(()=>{});
+ let session=null,until=0;
+ function closeAccess(t){
+  session=null;until=0;Q('pass').value='';Q('footnote').textContent='';
+  lock(t);Q('submit').disabled=false
+ }
+ async function enter(secret=null,stored=null){
+  if(inFlight)return;
+  const token=epoch;
+  if(!secret&&!stored&&!session)return;
+  if(!secret&&!stored&&Date.now()>until){await forget();closeAccess('Oturum süresi doldu. Yeniden giriş yapın.');return}
+  inFlight=true;Q('submit').disabled=true;
+  if(!last)msg('Güncel rapor kontrol ediliyor…');
+  let fetched=false;
+  try{
+   const response=await fetch('./current.json?v='+Date.now(),{cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!response.ok||+response.headers.get('content-length')>3300000)throw Error();
+   const body=await response.text();if(body.length>3300000)throw Error();
+   const hash=await s.hash(s.enc.encode(body));
+   if(token!==epoch)return;
+   if(last&&hash===last){Q('footnote').textContent='Güncel yayın açık.';return}
+   fetched=true;
+   const key=secret?await readerKey(slot,secret):stored?.key||session;
+   const doc=await openShared(body,key,slot.n);
+   if(token!==epoch)return;
+   const remember=Q('remember').checked;
+   if(!last){
+     until=stored?.until||Date.now()+(remember?30:1)*86400000;
+     if(secret&&remember){
+      try{await access('readwrite',o=>o.put({key,until},cacheId))}catch{Q('remember').checked=false;Q('footnote').textContent='Bu tarayıcı girişi hatırlayamadı.'}
+     }else if(secret)await forget()
+   }
+   if(token!==epoch)return;
+   session=key;
+   const pick=Q('pick'),page=last?pick.selectedIndex:0;
+   const paint=()=>{s.draw(Q('page'),doc.pages[+pick.value]);window.scrollTo(0,0)};
+   pick.replaceChildren(...doc.pages.map((p,i)=>new Option(p.title,String(i))));
+   pick.onchange=paint;pick.selectedIndex=Math.max(0,page);
+   Q('date').textContent=doc.date.split('-').reverse().join('.')+'  ·  '+doc.pages.length+' sayfa  ·  Salt okunur';
+   paint();Q('account').hidden=true;Q('read').hidden=false;msg('');last=hash;
+   clearInterval(watch);watch=setInterval(()=>{if(!document.hidden)enter()},60000)
+  }catch{
+   if(token!==epoch)return;
+   if(!fetched&&last){Q('footnote').textContent='Bağlantı kesildi. Ekranda son açılan tarihli rapor var.';return}
+   if(fetched&&!secret)await forget();
+   closeAccess(fetched?'Rapor açılamadı. Kişisel bağlantınızla eşleşen şifreyi kontrol edin.':'Yayın alınamadı. Bağlantınızı kontrol edip tekrar deneyin.')
+  }finally{inFlight=false;Q('submit').disabled=false}
+ }
+ Q('login').onsubmit=e=>{e.preventDefault();let pw=Q('pass').value.trim();Q('pass').value='';if(pw)enter(pw)};
+ Q('close').onclick=async()=>{closeAccess('Görünüm kapatıldı.');await forget()};
+ window.addEventListener('pagehide',()=>closeAccess('Paylaşım kapatıldı.'));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)Q('read').hidden=true;else if(session){Q('read').hidden=false;enter()}});
+ try{const saved=await loadSaved();if(saved?.until>Date.now()&&saved.key?.type==='private'&&!saved.key.extractable){Q('remember').checked=true;await enter(null,saved)}
+ else{if(saved)await forget();msg('')}}catch{msg('')}
+ function loadSaved(){return access('readonly',o=>o.get(cacheId))}
+ return;
+}
 const load=()=>access('readonly',o=>o.get('this'));
 async function make(){
  Q('start').disabled=true;msg('Cihaz hazırlanıyor…');
