@@ -4,6 +4,12 @@ const gate=el('gate'),desk=el('desk'),statusLine=el('message'),codeInput=el('cod
 let auth=null, board=null, preview='', hiddenAt=0, busy=false, cache={}, pending=Promise.resolve(), locking=false, success=true, modified=false;
 const keyFor=a=>'somass:brand-os:1:'+a.id;
 const setStatus=t=>statusLine.textContent=t;
+// The code form stays hidden until we know a manual login is needed.
+function showGate(view){
+ gate.dataset.view=view;
+ form.hidden=view!=='login';
+ el('restoreActions').hidden=view!=='retry';
+}
 const update=t=>el('feedback').textContent=t;
 const request=async(file,revision=Date.now())=>{
  const response=await fetch('./'+file+'?v='+revision,{cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
@@ -157,7 +163,9 @@ async function logout(auto=false,remove=true,message='Panel kilitlendi.'){
  if(board)board.remove();
  board=null;preview='';auth=null;cache={};hiddenAt=0;modified=false;
  el('identity').textContent='';el('currentUser').textContent='';el('accessState').textContent='';
- desk.hidden=true;gate.hidden=false;resetInput();remember.checked=false;update('');
+ desk.hidden=true;resetInput();remember.checked=false;update('');
+ showGate(!remove&&token&&ticket()===token?'retry':'login');
+ gate.hidden=false;
  const clearing=remove&&token;
  if(clearing){setStatus('Panel kilitleniyor…');setBusy(true)}
  const done=!clearing||await forgetDevice(token);
@@ -175,6 +183,7 @@ function setBusy(flag){
 async function enter(input,automatic=false){
  if(busy||auth||locking)return;
  const wanted=!automatic&&remember.checked, serial=++checkSerial;
+ showGate(automatic?'checking':'login');
  setBusy(true);success=true;modified=false;resetInput();
  let existing=null, record=null,warning='';
  try{
@@ -208,11 +217,24 @@ async function enter(input,automatic=false){
   desk.hidden=false;gate.hidden=true;remember.checked=false;setStatus('');openFrame();
   if(warning){describeDevice();el('accessState').textContent=warning+' Bu oturum açık. Tarayıcı ayarlarını kontrol ettikten sonra yeniden deneyebilirsin.';settings.showModal()}
  }catch(e){
-  if(automatic&&['expired','access','device'].includes(e.message)&&ticket()&&(!existing||existing.token===ticket()))await forgetDevice();
+  const invalid=['expired','access'].includes(e.message);
+  if(automatic&&invalid&&ticket()&&(!existing||existing.token===ticket()))await forgetDevice();
+  const retry=automatic&&!invalid&&e.message!=='browser'&&Boolean(ticket());
+  showGate(retry?'retry':'login');
   const msgs={browser:'Güncel Safari veya Chrome ile açmayı dene.',code:'Kod eşleşmedi. Kişisel giriş kodunu kontrol et.',access:'Bu sürüm için erişim tanımlı değil.',storage:'Yerel kayıtlara erişilemiyor. Normal tarayıcı sekmesinde tekrar dene.',parts:'Pano güncelleniyor. Biraz sonra tekrar dene.',expired:'Kayıtlı oturum sona erdi. Kodunla tekrar giriş yap.',device:'Otomatik giriş kullanılamıyor. Kodunla giriş yapabilirsin.'};
-  setStatus(msgs[e.message]||'Panel yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+  if(retry&&e.message==='device')setStatus('Kayıtlı oturum şu anda okunamadı. Yeniden deneyebilirsin.');
+  else setStatus(msgs[e.message]||'Panel yüklenemedi. Bağlantını kontrol edip yeniden dene.');
  }finally{setBusy(false)}
 }
+el('retryRestore').onclick=()=>{
+ if(busy||locking||auth)return;
+ if(ticket())return enter('',true);
+ showGate('login');setStatus('Oturum sona erdi. Kodunla tekrar giriş yap.');
+};
+el('useCode').onclick=()=>{
+ if(busy||locking||auth)return;
+ showGate('login');setStatus('');codeInput.focus();
+};
 form.onsubmit=e=>{e.preventDefault();enter(codeInput.value)};
 el('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -262,3 +284,4 @@ window.addEventListener('pageshow',e=>{
 window.addEventListener('beforeunload',e=>{if(auth&&!success&&modified){e.preventDefault();e.returnValue=''}});
 remember.checked=false;
 if(ticket())enter('',true);
+else showGate('login');

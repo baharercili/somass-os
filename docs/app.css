@@ -17,3 +17,9 @@
 @media(max-width:760px){.scene{height:clamp(100px,18svh,198px)}main{gap:22px}.intro{margin-bottom:16px}#feedback{max-width:32%;text-align:center}#account{font-size:12px}#exit{gap:4px}}
 @media(max-width:360px){.remember{font-size:13px;gap:7px}.remember small{font-size:12px}}
 @media(max-height:740px) and (max-width:760px){.scene{display:none}}
+#gate[data-view="checking"] #message,#gate[data-view="retry"] #message{margin-top:22px;text-align:left;color:#4a545d;font-size:16px}
+#gate[data-view="checking"] #message:not(:empty){display:flex;gap:12px;align-items:center}
+#gate[data-view="checking"] #message:not(:empty)::before{content:"";display:block;flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #cbc6b9;border-top-color:#8e3b20;animation:sessionTurn .85s linear infinite}
+@keyframes sessionTurn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#gate[data-view="checking"] #message::before{animation:none!important}}
+#retryRestore{justify-content:center}
