@@ -42,10 +42,20 @@ function openFrame(){
 }
 window.somassReload=()=>{if(auth&&!locking)openFrame()};
 /* Only non-exportable CryptoKeys are persisted. No access codes, report or user names in clear. */
-const SESSION_DB='somass.brand-os.device.v1', TICKET=SESSION_DB+':active';
-const LIFETIME=30*24*60*60*1000;
-function ticket(){
- try{return localStorage.getItem(TICKET)||''}catch{return ''}
+const SESSION_DB='somass.brand-os.device.v1', TICKET=SESSION_DB+':active', SIGNAL=SESSION_DB+':change';
+const LEGACY_DURATION=30*24*60*60*1000;
+function localFlag(key){
+ try{return localStorage.getItem(key)||''}catch{throw Error('device')}
+}
+function tellTabs(value){
+ try{localStorage.setItem(SIGNAL,value);return true}catch{return false}
+}
+async function requestRetention(){
+ // Only request durable storage after a successful sign-in on a personal device.
+ try{
+  const storage=navigator.storage;
+  if(storage?.persist&&!(await storage.persisted?.()))await storage.persist();
+ }catch{}
 }
 function sessionOp(mode,action){
  return new Promise((resolve,reject)=>{
@@ -77,64 +87,102 @@ function sessionOp(mode,action){
 }
 const loadDevice=()=>sessionOp('readonly',s=>s.get('active'));
 const rowStamp=async row=>hex(await subtle.digest('SHA-256',enc.encode(JSON.stringify(row))));
-function usable(rec,now=Date.now()){
- return Boolean(rec&&rec.token&&rec.token===ticket()&&rec.start<=now&&now<rec.until&&rec.until-rec.start===LIFETIME&&
-  rec.key?.type==='private'&&rec.key.extractable===false&&rec.key.algorithm?.name==='RSA-OAEP'&&
-  rec.local?.type==='secret'&&rec.local.extractable===false&&rec.local.algorithm?.name==='AES-GCM');
+const standalone=()=>navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;
+function validateDevice(rec){
+ if(!rec)throw Error('absent');
+ if(!rec.token||!rec.stamp||!rec.id||rec.key?.type!=='private'||rec.key.extractable!==false||
+    rec.key.algorithm?.name!=='RSA-OAEP'||rec.local?.type!=='secret'||rec.local.extractable!==false||
+    rec.local.algorithm?.name!=='AES-GCM')throw Error('device');
+ if(localFlag(SIGNAL)==='locked:'+rec.token)throw Error('locked');
+ if(rec.v===2&&rec.remembered===true)return;
+ // Only a currently valid, explicitly remembered legacy session may migrate.
+ if(rec.v!==undefined||rec.token!==localFlag(TICKET))throw Error('absent');
+ if(!Number.isFinite(rec.start)||rec.until-rec.start!==LEGACY_DURATION||Date.now()>=rec.until)throw Error('expired');
+ if(rec.start>Date.now())throw Error('device');
 }
-async function forgetDevice(token=ticket()){
- if(token&&ticket()!==token)return false;
- let removed=false;
- try{localStorage.removeItem(TICKET);removed=true}catch{}
+async function forgetDevice(token){
+ let found=false,who=token;
  try{
   await sessionOp('readwrite',s=>{
    const current=s.get('active');
-   current.onsuccess=()=>{if(!token||current.result?.token===token)s.delete('active')};
-  });return true;
- }catch{return removed}
+   current.onsuccess=()=>{
+    const r=current.result;
+    if(!r||token&&r.token!==token)return;
+    who=r.token;found=true;s.delete('active');
+   };
+  });
+  if(found){
+   tellTabs('locked:'+who);
+   try{if(localFlag(TICKET)===who)localStorage.removeItem(TICKET)}catch{}
+  }
+  return true;
+ }catch{
+  if(who){
+   tellTabs('locked:'+who);
+   try{if(localFlag(TICKET)===who)localStorage.removeItem(TICKET)}catch{}
+  }
+  return false;
+ }
 }
-async function saveDevice(a){
- const start=Date.now(),token=hex(crypto.getRandomValues(new Uint8Array(16)));
+async function saveDevice(a,prior=null){
+ const token=prior?.token||hex(crypto.getRandomValues(new Uint8Array(16)));
  const detail=await sealNotes(a,JSON.stringify({name:a.name,role:a.role}));
- const rec={start,until:start+LIFETIME,token,id:a.id,key:a.key,local:a.local,detail,stamp:a.stamp};
- if(!a.stamp||a.key.extractable!==false||a.local.extractable!==false)throw Error('device');
- await sessionOp('readwrite',s=>s.put(rec,'active'));
+ const rec={v:2,remembered:true,start:prior?.start||Date.now(),token,id:a.id,key:a.key,local:a.local,detail,stamp:a.stamp};
+ validateDevice(rec);
+ if(prior){
+  // Compare and update in one transaction. A late restore must not undo a lock.
+  let failure=null;
+  await sessionOp('readwrite',s=>{
+   const current=s.get('active');
+   current.onsuccess=()=>{
+    try{
+     const old=current.result;
+     if(!old||old.token!==prior.token||old.stamp!==prior.stamp||old.id!==a.id)throw Error('changed');
+     validateDevice(old);
+     if(old.v!==2)s.put(rec,'active');
+    }catch(e){failure=e}
+   };
+  });
+  if(failure)throw failure;
+ }else await sessionOp('readwrite',s=>s.put(rec,'active'));
  try{
   const copy=await loadDevice();
-  if(copy?.token!==token||(await openNotes(copy,copy.detail)).role!==a.role)throw Error('device');
-  localStorage.setItem(TICKET,token);
-  if(!usable(copy))throw Error('device');
-  return {token,until:rec.until};
- }catch(e){if(!ticket()||ticket()===token)await forgetDevice();throw e}
+  if(copy?.token!==token)throw Error('changed');
+  validateDevice(copy);
+  if(copy.v!==2||copy.stamp!==a.stamp||(await openNotes(copy,copy.detail)).role!==a.role)throw Error('device');
+  if(prior&&localFlag(TICKET)===token)localStorage.removeItem(TICKET);
+  tellTabs('saved:'+token);
+  if(!prior)void requestRetention();
+  return {token};
+ }catch(e){
+  if(!prior)await forgetDevice(token);
+  throw e;
+ }
 }
 async function restoredAccount(rec,roster){
- if(!usable(rec))throw Error('expired');
+ validateDevice(rec);
+ if(!Array.isArray(roster?.accounts))throw Error('fetch');
  const row=roster.accounts.find(v=>v.id===rec.id);
- if(!row||rec.stamp!==await rowStamp(row))throw Error('expired');
+ if(!row||rec.stamp!==await rowStamp(row))throw Error('access');
  let detail;
- try{detail=await openNotes(rec,rec.detail)}catch{throw Error('expired')}
+ try{detail=await openNotes(rec,rec.detail)}catch{throw Error('device')}
  return {key:rec.key,local:rec.local,id:rec.id,stamp:rec.stamp,name:detail.name,role:detail.role};
 }
 const remember=el('remember'),settings=el('accountSettings');
-let kept=null, expiryTimer=0, deviceBusy=false, checkSerial=0;
+let kept=null,deviceBusy=false,checkSerial=0,manualEntry=false,lastChecked=0;
 function keepState(value){
- kept=value;clearTimeout(expiryTimer);
- if(!kept)return;
- const expire=()=>{
-  if(!kept)return;
-  const remaining=kept.until-Date.now();
-  if(remaining<=0){logout(true,true,'Hatırlama süren doldu. Tekrar giriş yap.');return}
-  expiryTimer=setTimeout(expire,Math.min(remaining,86400000));
- };
- expire();
+ kept=value;
+ lastChecked=Date.now();
+ el('lockText').textContent=kept?'Kilitle ve unut':'Kilitle';
 }
 function describeDevice(){
  el('currentUser').textContent=el('identity').textContent;
  el('accessState').textContent=kept
-  ?'Otomatik giriş '+new Date(kept.until).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+' tarihine kadar açık.'
-  :'Otomatik giriş kapalı. Açarsan bu tarayıcı seni 30 gün boyunca hatırlar.';
- el('changeRemember').textContent=kept?'Bu cihazı unut ve kilitle':'Beni 30 gün hatırla';
+  ?'Otomatik giriş açık. Bu '+(standalone()?'ana ekran uygulamasında':'tarayıcıda')+' kilitleyene veya erişim kaldırılana kadar açık kalır.'
+  :'Otomatik giriş kapalı. Bu oturum cihazda saklanmıyor.';
+ el('changeRemember').textContent=kept?'Bu cihazı unut ve kilitle':'Bu cihazda oturumumu açık tut';
 }
+
 el('account').onclick=()=>{describeDevice();settings.showModal()};
 el('closeSettings').onclick=()=>settings.close();
 el('changeRemember').onclick=async()=>{
@@ -148,7 +196,7 @@ el('changeRemember').onclick=async()=>{
  }catch{el('accessState').textContent='Tarayıcı otomatik girişi kaydedemedi. Normal bir sekmede tekrar dene.'}
  finally{deviceBusy=false;el('changeRemember').disabled=false;el('exit').disabled=false}
 };
-async function logout(auto=false,remove=true,message='Panel kilitlendi.'){
+async function logout(auto=false,remove=true,message='Panel kilitlendi.',retry=false){
  if(!auth||locking)return;
  locking=true;
  if(board)board.style.visibility='hidden';
@@ -157,16 +205,16 @@ async function logout(auto=false,remove=true,message='Panel kilitlendi.'){
   locking=false;if(board)board.style.visibility='visible';return;
  }
  ++checkSerial;
- const token=kept?.token||ticket();
+ const token=kept?.token;manualEntry=false;
  keepState(null);
  if(settings.open)settings.close();
  if(board)board.remove();
  board=null;preview='';auth=null;cache={};hiddenAt=0;modified=false;
  el('identity').textContent='';el('currentUser').textContent='';el('accessState').textContent='';
- desk.hidden=true;resetInput();remember.checked=false;update('');
- showGate(!remove&&token&&ticket()===token?'retry':'login');
+ desk.hidden=true;resetInput();remember.checked=true;update('');
+ showGate(retry?'retry':'login');
  gate.hidden=false;
- const clearing=remove&&token;
+ const clearing=remove;
  if(clearing){setStatus('Panel kilitleniyor…');setBusy(true)}
  const done=!clearing||await forgetDevice(token);
  setStatus(!done?'Otomatik giriş kaldırılamadı. Tarayıcının site verilerini kontrol et.':!success?'Kayıt tamamlanamadı.':message);
@@ -180,24 +228,24 @@ function setBusy(flag){
  busy=flag;
  for(const button of form.querySelectorAll('button,input'))button.disabled=flag;
 }
-async function enter(input,automatic=false){
+async function enter(input,automatic=false,attempt=0){
  if(busy||auth||locking)return;
- const wanted=!automatic&&remember.checked, serial=++checkSerial;
+ const wanted=!automatic&&remember.checked,serial=++checkSerial;
  showGate(automatic?'checking':'login');
  setBusy(true);success=true;modified=false;resetInput();
- let existing=null, record=null,warning='';
+ let existing=null,record=null,warning='',again=false;
  try{
   if(!subtle||!window.DecompressionStream)throw Error('browser');
   if(automatic){
    setStatus('Oturumun kontrol ediliyor…');
-   try{existing=await loadDevice()}catch{throw Error('device')}
-   if(!usable(existing))throw Error('expired');
+   existing=await loadDevice();
+   validateDevice(existing);
   }else setStatus('Giriş kodu kontrol ediliyor…');
   const roster=await (await request('access.json')).json();
   let a;
   if(automatic){
    a=await restoredAccount(existing,roster);
-   record={token:existing.token,until:existing.until};
+   record={token:existing.token};
   }else{
    a=await authenticate(input,roster);input='';
    a.stamp=await rowStamp(roster.accounts.find(row=>row.id===a.id));
@@ -207,34 +255,49 @@ async function enter(input,automatic=false){
   let previous,values={};
   try{previous=localStorage.getItem(keyFor(a))}catch{throw Error('storage')}
   if(previous){try{values=await openNotes(a,previous)}catch{throw Error('storage')}}
-  if(automatic&&!usable(existing))throw Error('expired');
-  if(wanted){
+  if(automatic){
+   const current=await loadDevice();
+   if(!current||current.token!==existing.token||current.id!==a.id||current.stamp!==a.stamp)throw Error('changed');
+   validateDevice(current);
+   if(current.v!==2)record=await saveDevice(a,current);
+  }else if(wanted){
    try{record=await saveDevice(a)}catch{warning='Bu cihaz hatırlanamadı.'}
-  }else if(!automatic&&ticket()){await forgetDevice()}
+  }else if(!(await forgetDevice()))warning='Önceki oturum silinemedi.';
   if(serial!==checkSerial){if(wanted&&record)await forgetDevice(record.token);return}
-  auth=a;cache=values;preview=report;keepState(record);
+  auth=a;cache=values;preview=report;manualEntry=false;keepState(record);
   el('identity').textContent=a.name+'  ·  '+a.role;
-  desk.hidden=false;gate.hidden=true;remember.checked=false;setStatus('');openFrame();
+  desk.hidden=false;gate.hidden=true;remember.checked=true;setStatus('');openFrame();
   if(warning){describeDevice();el('accessState').textContent=warning+' Bu oturum açık. Tarayıcı ayarlarını kontrol ettikten sonra yeniden deneyebilirsin.';settings.showModal()}
  }catch(e){
   const invalid=['expired','access'].includes(e.message);
-  if(automatic&&invalid&&ticket()&&(!existing||existing.token===ticket()))await forgetDevice();
-  const retry=automatic&&!invalid&&e.message!=='browser'&&Boolean(ticket());
-  showGate(retry?'retry':'login');
-  const msgs={browser:'Güncel Safari veya Chrome ile açmayı dene.',code:'Kod eşleşmedi. Kişisel giriş kodunu kontrol et.',access:'Bu sürüm için erişim tanımlı değil.',storage:'Yerel kayıtlara erişilemiyor. Normal tarayıcı sekmesinde tekrar dene.',parts:'Pano güncelleniyor. Biraz sonra tekrar dene.',expired:'Kayıtlı oturum sona erdi. Kodunla tekrar giriş yap.',device:'Otomatik giriş kullanılamıyor. Kodunla giriş yapabilirsin.'};
-  if(retry&&e.message==='device')setStatus('Kayıtlı oturum şu anda okunamadı. Yeniden deneyebilirsin.');
-  else setStatus(msgs[e.message]||'Panel yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+  if(automatic&&invalid&&existing?.token)await forgetDevice(existing.token);
+  if(automatic&&attempt===0&&['device','changed','storage'].includes(e.message)){
+   again=true;
+  }else{
+   const noSession=['absent','changed','locked'].includes(e.message);
+   const retry=automatic&&!invalid&&!noSession&&e.message!=='browser';
+   manualEntry=!automatic;
+   showGate(retry?'retry':'login');
+   const msgs={browser:'Güncel Safari veya Chrome ile açmayı dene.',code:'Kod eşleşmedi. Kişisel giriş kodunu kontrol et.',access:'Erişim değişti. Giriş bilgilerini kontrol et.',storage:'Yerel kayıtlara şu anda erişilemiyor. Bağlantıyı ve tarayıcı ayarlarını kontrol et.',parts:'Pano güncelleniyor. Biraz sonra tekrar dene.',expired:'Önceki hatırlama süresi dolmuş. Bu cihaz için bir kez giriş yap.',device:'Kayıtlı oturum şu anda okunamıyor. Yeniden deneyebilirsin.',locked:'Panel kilitli. Açmak için kodunu gir.',changed:'Oturum değişti. Yeniden giriş yap.',absent:standalone()?'Bu ana ekran uygulamasında kayıtlı oturum bulunamadı. İlk girişi buradan yap.':''};
+   setStatus(msgs[e.message]??'Panel yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+  }
  }finally{setBusy(false)}
+ if(again&&serial===checkSerial)return enter('',true,attempt+1);
+}
+function checkSaved(){
+ if(!auth&&!busy&&!locking&&!manualEntry&&!codeInput.value&&!document.hidden)return enter('',true);
 }
 el('retryRestore').onclick=()=>{
  if(busy||locking||auth)return;
- if(ticket())return enter('',true);
- showGate('login');setStatus('Oturum sona erdi. Kodunla tekrar giriş yap.');
+ manualEntry=false;
+ return enter('',true);
 };
 el('useCode').onclick=()=>{
  if(busy||locking||auth)return;
+ manualEntry=true;
  showGate('login');setStatus('');codeInput.focus();
 };
+
 form.onsubmit=e=>{e.preventDefault();enter(codeInput.value)};
 el('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -247,41 +310,65 @@ el('choose').onclick=()=>el('file').click();
 el('exit').onclick=()=>logout();
 el('install').onclick=()=>el('help').showModal();
 el('close').onclick=()=>el('help').close();
+let resuming=false;
 async function resume(){
- if(!auth||locking)return;
+ if(locking||resuming)return;
+ if(!auth)return checkSaved();
  const idle=hiddenAt?Date.now()-hiddenAt:0;
  hiddenAt=0;
- if(kept&&(kept.token!==ticket()||Date.now()>=kept.until)){
-  return logout(true,kept.token===ticket(),'Kayıtlı oturum sona erdi. Tekrar giriş yap.');
- }
- if(idle>=600000){
-  if(!kept)return logout(true,false);
-  const a=auth;
-  try{
+ const a=auth,was=kept;
+ resuming=true;
+ try{
+  if(was){
+   const current=await loadDevice();
+   if(a!==auth||was!==kept||locking)return;
+   if(!current||current.token!==was.token||current.id!==a.id||current.stamp!==a.stamp){
+    await logout(true,false,'Oturum bu cihazda değişti.');
+    if(current)await checkSaved();
+    return;
+   }
+   validateDevice(current);
+  }
+  if(!was&&idle>=600000)return logout(true,false);
+  if(was&&(idle>=600000||Date.now()-lastChecked>=60000)){
    const roster=await (await request('access.json')).json();
-   if(a!==auth||locking)return;
    const row=roster.accounts.find(r=>r.id===a.id);
-   if(!row||await rowStamp(row)!==a.stamp)return logout(true,true,'Erişim değişti. Yeniden giriş yap.');
-  }catch{return logout(true,false,'Oturum doğrulanamadı. Yeniden bağlandığında sayfayı yenile.')}
- }
- if(board&&!document.hidden&&!locking)board.style.visibility='visible';
+   const valid=row&&await rowStamp(row)===a.stamp;
+   if(a!==auth||was!==kept||locking)return;
+   if(!valid)return logout(true,true,'Erişim değişti. Yeniden giriş yap.');
+   lastChecked=Date.now();
+  }
+  if(board&&!document.hidden&&!locking&&auth===a)board.style.visibility='visible';
+ }catch{
+  if(auth===a&&was===kept&&!locking){
+   await logout(true,false,'Oturum doğrulanamadı. Bağlantı geri geldiğinde yeniden dene.',true);
+  }
+ }finally{resuming=false}
 }
 document.addEventListener('visibilitychange',()=>{
- if(!auth)return;
  if(document.hidden){hiddenAt=Date.now();if(board)board.style.visibility='hidden'}
- else resume();
+ else void resume();
 });
 window.addEventListener('storage',e=>{
- if((e.key===TICKET||e.key===null)&&kept&&kept.token!==ticket())logout(true,false);
+ if(e.key!==SIGNAL&&e.key!==TICKET&&e.key!==null)return;
+ if(kept&&e.key===SIGNAL&&e.newValue==='locked:'+kept.token){
+  void logout(true,false);return;
+ }
+ if(kept||!auth)void resume();
 });
-window.addEventListener('pagehide',()=>{resetInput();if(board)board.style.visibility='hidden'});
+window.addEventListener('pagehide',()=>{hiddenAt=Date.now();resetInput();if(board)board.style.visibility='hidden'});
 window.addEventListener('pageshow',e=>{
- if(!e.persisted)return;
- if(auth&&kept)resume();
- else if(auth)logout(true,false);
- else if(ticket())enter('',true);
+ if(e.persisted){
+  if(auth&&!kept)void logout(true,false);
+  else void resume();
+ }
 });
+window.addEventListener('online',()=>{if(!auth&&gate.dataset.view==='retry')void checkSaved()});
+// Check revocation even on an uninterrupted foreground session.
+setInterval(()=>{
+ if(auth&&kept&&!document.hidden&&!locking&&!resuming&&Date.now()-lastChecked>=60000)void resume();
+},60000);
+window.addEventListener('focus',()=>{if(!auth&&gate.dataset.view==='login')void checkSaved()});
 window.addEventListener('beforeunload',e=>{if(auth&&!success&&modified){e.preventDefault();e.returnValue=''}});
-remember.checked=false;
-if(ticket())enter('',true);
-else showGate('login');
+remember.checked=true;
+enter('',true);

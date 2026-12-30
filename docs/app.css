@@ -23,3 +23,8 @@
 @keyframes sessionTurn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){#gate[data-view="checking"] #message::before{animation:none!important}}
 #retryRestore{justify-content:center}
+
+.loginNote{font-size:13px;color:#505956;line-height:1.45;margin:0 0 5px}
+#lockText{white-space:nowrap}
+@media(max-width:460px){#exit{font-size:12px}#feedback{max-width:23%;overflow-wrap:anywhere}#account{min-width:0}#identity{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav{gap:6px}}
+@media(max-width:350px){#exit svg{display:none}#account svg{width:12px}}
