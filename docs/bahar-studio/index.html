@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#faf9f6">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer"><title>Bahar Studio</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTI0IDJ2NDRNMiAyNGg0NE04LjQgOC40bDMxLjIgMzEuMm0wLTMxLjJMOC40IDM5LjYiIHN0cm9rZT0iI2ZhNTkzNSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PC9zdmc+Cg==">
+<style id="splash">
+*{box-sizing:border-box}
+body{min-height:100svh;margin:0;background:#faf9f6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#24241e}
+.frame{display:grid;grid-template-columns:1fr 1fr;min-height:100svh}
+.left{display:flex;flex-direction:column;padding:clamp(26px,4vw,75px)}
+.mark{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:650;letter-spacing:-.8px}
+.mark img{width:38px;height:38px}
+.mid{width:min(100%,390px);margin:auto;padding:65px 0}
+h1{font:400 clamp(48px,4.4vw,70px)/1.02 Georgia,serif;margin:0 0 24px;letter-spacing:-.055em}
+p{line-height:1.55;font-size:16px;color:#626158;margin:0 0 26px}
+input,button{font:inherit}
+label{font-size:14px;font-weight:600}
+.input{margin-top:10px;background:white;display:flex;align-items:center;border:1px solid #d5d4cd;padding-right:10px;border-radius:12px}
+.input:focus-within{border-color:#e2522a;box-shadow:0 0 0 3px #f459351c}
+input{background:transparent;font-size:17px;border:none;outline:0;padding:17px;min-width:0;flex:1}
+button{cursor:pointer;border:none;font-weight:600;border-radius:12px}
+.reveal{background:transparent;font-size:14px;color:#5b5954;padding:7px}
+.primary{border:0;padding:17px;margin-top:14px;width:100%;background:#24241f;color:white}
+.primary:hover{background:#44453d}.primary:disabled{opacity:.65;cursor:progress}
+#status{font-size:14px;min-height:24px;color:#67655b;margin:13px 0 0}
+#status.error{color:#ac3416}
+small{font-size:14px;line-height:1.5;color:#66665c}
+.print{display:grid;place-content:center;overflow:hidden;position:relative;isolation:isolate;min-height:100%;background:#e8dffc}
+.print svg{position:absolute;inset:0;width:100%;height:100%}.print span{position:absolute;left:8%;bottom:6%;letter-spacing:-.08em;font:italic 400 clamp(56px,10vw,164px)/.89 Georgia,serif;color:#fdf2c2;transform:rotate(-10deg);text-shadow:0 3px 3px #612a232a}
+[hidden]{display:none!important}
+@media(max-width:780px){.frame{display:flex;flex-direction:column-reverse}.left{flex:1;padding:28px 7vw 22px}.mid{padding:38px 0 24px}.print{min-height:155px;height:25svh}.print span{bottom:20%;font-size:64px}.mark{font-size:18px}.mark img{width:31px;height:31px}h1{font-size:43px;margin-bottom:13px}p{margin-bottom:20px}.left small{font-size:13px}}
+</style>
+</head>
+<body><div id="gate" class="frame">
+ <main class="left">
+ <div class="mark"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTI0IDJ2NDRNMiAyNGg0NE04LjQgOC40bDMxLjIgMzEuMm0wLTMxLjJMOC40IDM5LjYiIHN0cm9rZT0iI2ZhNTkzNSIgc3Ryb2tlLXdpZHRoPSI4Ii8+PC9zdmc+Cg==">Bahar Studio</div>
+ <section class="mid">
+ <h1 id="heading">Hoş geldin</h1>
+ <form id="unlock" hidden>
+ <p>Notlarına, tasarımlarına ve içerik takvimine ulaşmak için stüdyo şifreni gir.</p>
+ <label for="pass">Stüdyo şifresi</label>
+ <div class="input"><input name="password" type="password" id="pass" autocomplete="current-password" spellcheck="false" autocapitalize="off" required placeholder="Şifreni gir"><button type="button" class="reveal" id="toggle">Göster</button></div>
+ <button class="primary" type="submit" id="enter">Stüdyoyu aç</button>
+ </form>
+ <p role="status" aria-live="polite" id="status">Stüdyo hazırlanıyor…</p>
+ <button id="retry" class="primary" hidden>Yeniden dene</button>
+ <noscript>Çalışma alanını açmak için JavaScript’i etkinleştir.</noscript>
+ </section>
+ <small>Çalışmaların bu cihazdaki tarayıcıya kaydedilir.</small>
+ </main>
+ <div class="print" aria-hidden="true">
+ <svg viewBox="0 0 640 850" preserveAspectRatio="xMidYMid slice">
+ <rect width="640" height="850" fill="#e2d7fb"/>
+ <g transform="translate(368 425) rotate(-12)">
+ <g fill="#fa552f">
+ <rect x="-56" width="112" height="698" y="-349" rx="2"/>
+ <rect x="-56" width="112" height="698" y="-349" rx="2" transform="rotate(45)"/>
+ <rect x="-56" width="112" height="698" y="-349" rx="2" transform="rotate(90)"/>
+ <rect x="-56" width="112" height="698" y="-349" rx="2" transform="rotate(135)"/>
+ </g></g>
+ <path d="M-22 563C325 808 651 149 412 107C141 58 54 605 467 660Q571 682 693 613" fill="none" stroke="#4f2d80" stroke-linecap="round" stroke-width="8"/>
+ </svg><span>Studio</span></div></div>
+ <div id="root"></div>
+<script>(()=>{
+'use strict'
+const meta={"locked":true,"files":["assets/560db58b48ce-00.bin","assets/560db58b48ce-01.bin","assets/560db58b48ce-02.bin","assets/560db58b48ce-03.bin","assets/560db58b48ce-04.bin","assets/560db58b48ce-05.bin","assets/560db58b48ce-06.bin","assets/560db58b48ce-07.bin","assets/560db58b48ce-08.bin","assets/560db58b48ce-09.bin","assets/560db58b48ce-10.bin","assets/560db58b48ce-11.bin","assets/560db58b48ce-12.bin","assets/560db58b48ce-13.bin","assets/560db58b48ce-14.bin"],"salt":"Z673+hE4ThD5SX2uaS/DK9uYShl4F8oY","iv":"dM8WvCJMG5OV///d","bytes":5319593}
+const id=n=>document.getElementById(n)
+const pass=id('pass'),form=id('unlock'),info=id('status'),enter=id('enter'),retry=id('retry')
+const read64=s=>{
+ const t=atob(s),a=new Uint8Array(t.length)
+ for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i)
+ return a
+}
+const makeURL=(bytes,mime)=>URL.createObjectURL(new Blob([bytes],{type:mime}))
+let archive
+function status(s,error=false){info.textContent=s;info.className=error?'error':''}
+async function getFiles(){
+ const result=new Array(meta.files.length)
+ let done=0,next=0
+ async function load(){
+  while(next<meta.files.length){
+   const i=next++
+   const read=await fetch('./'+meta.files[i],{credentials:'omit',cache:'default',referrerPolicy:'no-referrer'})
+   if(!read.ok)throw Error('assets')
+   result[i]=new Uint8Array(await read.arrayBuffer())
+   done++
+   if(!meta.locked||enter.disabled)status('Stüdyo yükleniyor · %'+Math.round(95*done/meta.files.length))
+  }
+ }
+ await Promise.all(Array.from({length:5},load))
+ const bytes=new Uint8Array(await new Blob(result).arrayBuffer())
+ if(bytes.length!==meta.bytes)throw Error('assets')
+ return bytes
+}
+async function start(code=''){
+ if(enter.disabled)return
+ enter.disabled=true
+ status('Stüdyo açılıyor…')
+ retry.hidden=true
+ try{
+   if(!crypto.subtle||!window.DecompressionStream)throw Error('browser')
+   let box,key
+   if(meta.locked){
+     const p=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.trim()),'PBKDF2',false,['deriveBits'])
+     const root=await crypto.subtle.deriveBits({name:'PBKDF2',salt:read64(meta.salt),iterations:600000,hash:'SHA-256'},p,512)
+     box=await crypto.subtle.importKey('raw',root.slice(0,32),'AES-GCM',false,['decrypt'])
+     key=await crypto.subtle.importKey('raw',root.slice(32),'AES-GCM',false,['encrypt','decrypt'])
+   }
+   archive=archive||await getFiles()
+   let packed=archive
+   if(meta.locked){
+     try{packed=await crypto.subtle.decrypt({name:'AES-GCM',iv:read64(meta.iv)},box,archive)}
+     catch{throw Error('unlock')}
+   }
+   status('Fontlar ve şablonlar hazırlanıyor…')
+   const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))
+   const bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+   const offset=new DataView(bytes.buffer).getUint32(0)
+   const data=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+offset)))
+   let position=4+offset
+   function part(length,type){const b=bytes.subarray(position,position+length);position+=length;return makeURL(b,type)}
+   const style=document.createElement('style')
+   const grid=part(data.grid,'image/webp'),icon=document.querySelector('link[rel=icon]').href,files={}
+   const fonts=data.fonts.map(([f,w,path,len])=>{
+     const url=part(len,'font/ttf')
+     files[path]=url
+     return '@font-face{font-family:'+f+';font-style:normal;font-weight:'+w+';font-display:swap;src:url("'+url+'") format("truetype")}'
+   })
+   if(position!==bytes.length)throw Error('assets')
+   window.BaharAssets={icon,files,grid,vault:key}
+   document.documentElement.style.setProperty('--editions','url("'+grid+'")')
+   style.textContent=fonts.join('')+data.css
+   document.head.appendChild(style)
+   pass.value='';archive=null
+   const script=document.createElement('script')
+   script.textContent=data.client
+   document.body.appendChild(script)
+   script.remove()
+   id('gate').remove();id('splash').remove()
+ }catch(e){
+   enter.disabled=false
+   if(e.message==='unlock'){
+     status('Şifre eşleşmedi. Lütfen yeniden dene.',true)
+     pass.select();return
+   }
+   status(e.message==='browser'?'Güncel Chrome, Safari veya Firefox ile aç.':'Stüdyo yüklenemedi. Bağlantını kontrol edip yeniden dene.',true)
+   retry.hidden=false
+ }
+}
+retry.onclick=()=>location.reload()
+form.onsubmit=e=>{e.preventDefault();start(pass.value)}
+id('toggle').onclick=e=>{const show=pass.type==='password';pass.type=show?'text':'password';e.currentTarget.textContent=show?'Gizle':'Göster';pass.focus()}
+if(!meta.locked){id('heading').textContent='Bahar Studio';start()}
+else{
+ form.hidden=false;status('')
+}
+})()
+</script>
+</body></html>
